@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env.local
+bin/
+coverage/
+.DS_Store
+storage/uploads/*
+storage/temp/*
+storage/exports/*
+storage/backups/*
+!storage/uploads/.gitkeep
+!storage/temp/.gitkeep
+!storage/exports/.gitkeep
+!storage/backups/.gitkeep

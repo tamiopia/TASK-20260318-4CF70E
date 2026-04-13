@@ -1,0 +1,79 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: pharma-platform-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_pass_change_me
+      MYSQL_DATABASE: pharma_platform
+      MYSQL_USER: platform_user
+      MYSQL_PASSWORD: platform_pass
+    ports:
+      - "3306:3306"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=256M
+      - --max-connections=200
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./storage:/data
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_pass_change_me"]
+      timeout: 20s
+      retries: 10
+      interval: 5s
+
+  backend:
+    build:
+      context: backend
+      dockerfile: Dockerfile.simple
+    container_name: pharma-platform-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      APP_ENV: development
+      APP_PORT: 8080
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: pharma_platform
+      MYSQL_USER: platform_user
+      MYSQL_PASSWORD: platform_pass
+      STORAGE_ROOT: /data
+      SESSION_TTL_HOURS: 8
+      MIGRATIONS_DIR: /app/migrations
+      SEED_ADMIN_USERNAME: admin
+      SEED_ADMIN_PASSWORD: admin1234
+      SEED_ADMIN_NAME: System Administrator
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./storage:/data
+      - ./backend:/app
+    command: >
+      sh -c "
+        echo 'Waiting for database...' &&
+        while ! nc -z mysql 3306; do sleep 1; done &&
+        echo 'Database is ready!' &&
+        echo 'Running migrations...' &&
+        go run cmd/migrate/main.go up &&
+        echo 'Seeding initial data...' &&
+        go run cmd/seed/main.go &&
+        echo 'Starting application...' &&
+        go run cmd/server/main.go
+      "
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  default:
+    name: pharma-platform-network

@@ -1,0 +1,60 @@
+CREATE TABLE IF NOT EXISTS candidates (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  seed_key VARCHAR(64) NULL UNIQUE,
+  institution_id BIGINT NOT NULL,
+  department_id BIGINT NOT NULL,
+  team_id BIGINT NOT NULL,
+  full_name VARCHAR(255) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  phone_masked VARCHAR(64) NOT NULL,
+  phone_hash CHAR(64) NOT NULL,
+  id_number_masked VARCHAR(64) NOT NULL,
+  id_number_hash CHAR(64) NOT NULL,
+  education_level VARCHAR(64) NOT NULL,
+  years_experience INT NOT NULL DEFAULT 0,
+  skills_json JSON NOT NULL,
+  tags_json JSON NOT NULL,
+  custom_fields_json JSON NOT NULL,
+  status VARCHAR(32) NOT NULL DEFAULT 'active',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_candidates_institution FOREIGN KEY (institution_id) REFERENCES institutions(id),
+  CONSTRAINT fk_candidates_department FOREIGN KEY (department_id) REFERENCES departments(id),
+  CONSTRAINT fk_candidates_team FOREIGN KEY (team_id) REFERENCES teams(id),
+  INDEX idx_candidates_scope (institution_id, department_id, team_id),
+  INDEX idx_candidates_phone_hash (phone_hash),
+  INDEX idx_candidates_id_hash (id_number_hash)
+);
+
+CREATE TABLE IF NOT EXISTS positions (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  seed_key VARCHAR(64) NULL UNIQUE,
+  institution_id BIGINT NOT NULL,
+  department_id BIGINT NOT NULL,
+  team_id BIGINT NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  education_level VARCHAR(64) NOT NULL,
+  min_years_experience INT NOT NULL DEFAULT 0,
+  required_skills_json JSON NOT NULL,
+  tags_json JSON NOT NULL,
+  custom_fields_json JSON NOT NULL,
+  status VARCHAR(32) NOT NULL DEFAULT 'draft',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_positions_institution FOREIGN KEY (institution_id) REFERENCES institutions(id),
+  CONSTRAINT fk_positions_department FOREIGN KEY (department_id) REFERENCES departments(id),
+  CONSTRAINT fk_positions_team FOREIGN KEY (team_id) REFERENCES teams(id),
+  INDEX idx_positions_scope (institution_id, department_id, team_id)
+);
+
+CREATE TABLE IF NOT EXISTS candidate_merge_events (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  source_candidate_id BIGINT NOT NULL,
+  target_candidate_id BIGINT NOT NULL,
+  merged_by_user_id BIGINT NOT NULL,
+  reason VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_merge_source_candidate FOREIGN KEY (source_candidate_id) REFERENCES candidates(id),
+  CONSTRAINT fk_merge_target_candidate FOREIGN KEY (target_candidate_id) REFERENCES candidates(id),
+  CONSTRAINT fk_merge_user FOREIGN KEY (merged_by_user_id) REFERENCES users(id)
+);

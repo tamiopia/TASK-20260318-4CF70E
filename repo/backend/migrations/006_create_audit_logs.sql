@@ -1,0 +1,38 @@
+-- Create audit_logs table for comprehensive audit logging
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    correlation_id VARCHAR(36) NOT NULL,
+    user_id BIGINT UNSIGNED,
+    username VARCHAR(255),
+    institution_id BIGINT UNSIGNED NOT NULL,
+    event_type ENUM(
+        'LOGIN', 'LOGOUT', 'CREATE', 'UPDATE', 'DELETE', 'VIEW', 'DOWNLOAD', 
+        'UPLOAD', 'EXPORT', 'PRINT', 'SHARE', 'ACCESS_DENIED', 'DATA_MODIFICATION',
+        'SECURITY_VIOLATION', 'SYSTEM_CHANGE', 'CONFIGURATION_CHANGE'
+    ) NOT NULL,
+    entity_id BIGINT UNSIGNED,
+    entity_type VARCHAR(100),
+    entity_name VARCHAR(255),
+    description TEXT NOT NULL,
+    severity ENUM('LOW', 'MEDIUM', 'HIGH', 'CRITICAL') NOT NULL DEFAULT 'LOW',
+    ip_address VARCHAR(45),
+    user_agent TEXT,
+    old_values TEXT,
+    new_values TEXT,
+    additional_data JSON,
+    status ENUM('SUCCESS', 'FAILED', 'PARTIAL') NOT NULL DEFAULT 'SUCCESS',
+    error_message TEXT,
+    duration BIGINT UNSIGNED COMMENT 'Duration in milliseconds',
+    timestamp TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_correlation_id (correlation_id),
+    INDEX idx_user_id (user_id),
+    INDEX idx_username (username),
+    INDEX idx_institution_id (institution_id),
+    INDEX idx_event_type (event_type),
+    INDEX idx_severity (severity),
+    INDEX idx_entity (entity_type, entity_id),
+    INDEX idx_timestamp (timestamp),
+    INDEX idx_status (status),
+    INDEX idx_ip_address (ip_address)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
